@@ -112,10 +112,10 @@ def test_find_run_examples(example: CodeExample, eval_example: EvalExample):
         '  my_file.md:2:8: F401 [*] `sys` imported but unused\n',
         '  my_file.md:3:7: F821 Undefined name `missing`\n',
         '  Found 2 errors.\n',
-        '  [*] 1 fixable with the `--fix` option.\n',
         '=== short test summary info ===\n',
     ]:
         assert phrase in output
+    assert '  [*] 1 fixable with `--fix`.\n' in output or '  [*] 1 fixable with the `--fix` option.\n' in output
 
 
 def test_black_ok(pytester: pytest.Pytester):
