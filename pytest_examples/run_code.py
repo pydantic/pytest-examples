@@ -158,8 +158,12 @@ class MockPrintFunction:
     def _include_file(self, frame: inspect.FrameInfo, args: Sequence[Any]) -> bool:
         if self.include_print:
             return self.include_print(self.file, frame, args)
-        else:
+
+        try:
             return self.file.samefile(frame.filename)
+        except OSError:
+            # Frames from generated or otherwise unavailable sources cannot belong to the example file.
+            return False
 
     def _find_line_number(self, inspect_frame: inspect.FrameInfo) -> int:
         """Find the line number of the print statement in the file that is being executed."""
