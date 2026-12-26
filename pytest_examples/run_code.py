@@ -148,7 +148,13 @@ class MockPrintFunction:
         self.include_print = include_print
 
     def __call__(self, *args: Any, sep: str = ' ', **kwargs: Any) -> None:
-        frame = inspect.stack()[parent_frame_id]
+        # Inspect only the print caller, preserving the metadata used by include_print callbacks.
+        caller = sys._getframe(parent_frame_id)
+        info = inspect.getframeinfo(caller)
+        if sys.version_info >= (3, 11):
+            frame = inspect.FrameInfo(caller, *info, positions=info.positions)
+        else:
+            frame = inspect.FrameInfo(caller, *info)
 
         if self._include_file(frame, args):
             lineno = self._find_line_number(frame)
