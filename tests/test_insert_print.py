@@ -1,5 +1,6 @@
 from __future__ import annotations as _annotations
 
+import inspect
 import sys
 
 import pytest
@@ -434,7 +435,7 @@ async def main():
     assert module_dict['main_called']
 
 
-def test_custom_include_print(tmp_path, eval_example):
+def test_custom_include_print(tmp_path, eval_example, monkeypatch):
     python_code = """
 print('yes')
 #> yes
@@ -443,13 +444,26 @@ print('no')
     # note this file is no written here as it's not required
     example = CodeExample.create(python_code, path=tmp_path / 'test.md')
     eval_example.set_config(line_length=30)
+    inspected_frames = []
+    getframeinfo = inspect.getframeinfo
+
+    def track_frame_info(frame, context=1):
+        inspected_frames.append(frame.f_code.co_name)
+        return getframeinfo(frame, context)
 
     def custom_include_print(path, frame, args):
+        assert frame.code_context is not None
+        assert frame.index is not None
+        assert frame.code_context[frame.index].strip() == f'print({args[0]!r})'
+        if sys.version_info >= (3, 11):
+            assert frame.positions.lineno == frame.lineno
         return 'yes' in args
 
     eval_example.include_print = custom_include_print
+    monkeypatch.setattr(inspect, 'getframeinfo', track_frame_info)
 
     eval_example.run_print_check(example, call='main')
+    assert inspected_frames == ['<module>', '<module>']
 
 
 def test_print_different_file(tmp_path, eval_example):
