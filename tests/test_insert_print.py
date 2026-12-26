@@ -476,3 +476,14 @@ other.does_print()
     other_file.write_text(('\n' * 30) + other_code)
 
     eval_example.run_print_check(example, call='main')
+
+
+@pytest.mark.parametrize('filename', ['<generated>', 'missing-source.py'])
+def test_default_print_capture_ignores_generated_code(tmp_path, eval_example, filename):
+    source = f"""
+exec(compile("print('generated')", {filename!r}, 'exec'))
+print('example')
+#> example
+"""
+    example = CodeExample.create(source, path=tmp_path / 'test.md')
+    eval_example.run_print_check(example)
